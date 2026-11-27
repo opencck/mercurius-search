@@ -7,6 +7,7 @@ namespace Mercurius\Search\Provider;
 use Amp\Cancellation;
 use Amp\Http\Client\HttpClient;
 use Amp\Http\Client\Request;
+use Mercurius\Search\Internal\Ask;
 use Mercurius\Search\Internal\Json;
 use Mercurius\Search\SearchHit;
 use Mercurius\Search\SearchProvider;
@@ -52,17 +53,17 @@ final class OpenRouterProvider implements SearchProvider {
         $request = new Request(self::URL, 'POST', json_encode([
             'model' => $this->model,
             'messages' => [
-                ['role' => 'system', 'content' => 'Ты помощник поиска. Ответь на запрос кратко и по существу по найденным страницам, со ссылками на источники. Если ответа нет — так и скажи.'],
+                ['role' => 'system', 'content' => Ask::SYSTEM],
                 ['role' => 'user', 'content' => $query],
             ],
             'plugins' => [['id' => 'web', 'max_results' => min(10, $limit)]],
-            'max_tokens' => 1500,
+            'max_tokens' => Ask::MAX_TOKENS,
             // the cost of the call comes in usage: the caller counts it to whoever searched
             'usage' => ['include' => true],
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
         $request->setHeader('authorization', 'Bearer ' . $this->key);
         $request->setHeader('content-type', 'application/json');
-        $data = Json::request($this->http, $request, 'OpenRouter', $cancellation, 80.0);
+        $data = Json::request($this->http, $request, 'OpenRouter', $cancellation, Ask::TIMEOUT);
         $choices = Json::rows($data, 'choices');
         $message = isset($choices[0]['message']) && is_array($choices[0]['message']) ? $choices[0]['message'] : [];
         $hits = [];

@@ -8,6 +8,8 @@ use Amp\PHPUnit\AsyncTestCase;
 use Mercurius\Search\CachedSearch;
 use Mercurius\Search\FallbackSearch;
 use Mercurius\Search\Provider\BraveProvider;
+use Mercurius\Search\Provider\GeminiProvider;
+use Mercurius\Search\Provider\OpenAiProvider;
 use Mercurius\Search\Provider\OpenRouterProvider;
 use Mercurius\Search\Provider\SearxngProvider;
 use Mercurius\Search\Provider\TavilyProvider;
@@ -83,6 +85,62 @@ final class ProvidersTest extends AsyncTestCase {
         self::assertNotNull($result->usage);
         self::assertSame(['openai/gpt-x:online', 1200, 300, 0.0123], [$result->usage->model, $result->usage->inputTokens, $result->usage->outputTokens, $result->usage->costUsd]);
         self::assertStringContainsString('"usage":{"include":true}', \Amp\ByteStream\buffer($fake->requests[0]->getBody()->getContent()));
+    }
+
+    public function testGeminiAnswersWithGoogleSearchAndNamesThePagesItLeanedOn(): void {
+        $fake = new FakeHttp([[200, self::json([
+            'candidates' => [[
+                'content' => ['role' => 'model', 'parts' => [['text' => 'думаю', 'thought' => true], ['text' => 'Выйдет '], ['text' => 'в ноябре.']]],
+                'groundingMetadata' => [
+                    'webSearchQueries' => ['php release'],
+                    'groundingChunks' => [
+                        ['web' => ['uri' => 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/a', 'title' => 'php.net']],
+                        ['web' => ['uri' => 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/a', 'title' => 'php.net']],
+                        ['web' => ['uri' => 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/b', 'title' => 'wiki.example']],
+                        ['retrievedContext' => ['uri' => 'gs://bucket/x']],
+                    ],
+                ],
+            ]],
+            'usageMetadata' => ['promptTokenCount' => 40, 'candidatesTokenCount' => 30, 'thoughtsTokenCount' => 10, 'toolUsePromptTokenCount' => 200],
+        ])]]);
+
+        $result = (new GeminiProvider(FakeHttp::client($fake), 'AIza-key', 'gemini-3.8-flash'))->search('php', 5);
+
+        self::assertSame('gemini', $result->provider);
+        self::assertSame('Выйдет в ноябре.', $result->answer, 'the thoughts of the model are not the answer');
+        self::assertSame(['php.net', 'wiki.example'], array_map(static fn(SearchHit $h): string => $h->title, $result->hits));
+        self::assertNotNull($result->usage);
+        self::assertSame(['gemini-3.8-flash', 240, 40, null], [$result->usage->model, $result->usage->inputTokens, $result->usage->outputTokens, $result->usage->costUsd]);
+        $request = $fake->requests[0];
+        self::assertSame('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', (string) $request->getUri());
+        self::assertSame('AIza-key', $request->getHeader('x-goog-api-key'), 'the key goes in its header, never in the address');
+        self::assertStringContainsString('"tools":[{"google_search":{}}]', \Amp\ByteStream\buffer($request->getBody()->getContent()));
+    }
+
+    public function testOpenAiAnswersWithItsWebSearchAndTakesTheCitedPages(): void {
+        $fake = new FakeHttp([[200, self::json([
+            'output' => [
+                ['type' => 'web_search_call', 'status' => 'completed'],
+                ['type' => 'message', 'content' => [['type' => 'output_text', 'text' => 'Выйдет в ноябре.', 'annotations' => [
+                    ['type' => 'url_citation', 'url' => 'https://php.net/a', 'title' => 'A', 'start_index' => 0, 'end_index' => 5],
+                    ['type' => 'url_citation', 'url' => 'https://php.net/a', 'title' => 'A again'],
+                    ['type' => 'url_citation', 'url' => 'https://wiki.example/b', 'title' => 'B'],
+                ]]]],
+            ],
+            'usage' => ['input_tokens' => 900, 'output_tokens' => 120],
+        ])]]);
+
+        $result = (new OpenAiProvider(FakeHttp::client($fake), 'sk-oa', 'gpt-4.1-mini'))->search('php', 5);
+
+        self::assertSame('openai', $result->provider);
+        self::assertSame('Выйдет в ноябре.', $result->answer);
+        self::assertSame(['https://php.net/a', 'https://wiki.example/b'], array_map(static fn(SearchHit $h): string => $h->url, $result->hits));
+        self::assertNotNull($result->usage);
+        self::assertSame(['gpt-4.1-mini', 900, 120], [$result->usage->model, $result->usage->inputTokens, $result->usage->outputTokens]);
+        $request = $fake->requests[0];
+        self::assertSame('https://api.openai.com/v1/responses', (string) $request->getUri());
+        self::assertSame('Bearer sk-oa', $request->getHeader('authorization'));
+        self::assertStringContainsString('"tools":[{"type":"web_search"}]', \Amp\ByteStream\buffer($request->getBody()->getContent()));
     }
 
     public function testAFailedProviderHandsOverAndErrorsCarryNoKey(): void {

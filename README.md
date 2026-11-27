@@ -8,7 +8,8 @@ Web search for [AMPHP](https://amphp.org) agents behind one interface. Part of
 - `SearchProvider` — `search(query, limit)` returns a `SearchResult`: pages (title, url, snippet, position) and,
   when the provider writes one, a short answer. `toText()` renders it for a model.
 - Providers: `SearxngProvider` (free, self-hosted), `BraveProvider` (Brave Search API), `TavilyProvider`,
-  `OpenRouterProvider` (a model with the OpenRouter web plugin).
+  `OpenRouterProvider` (a model with the OpenRouter web plugin), `GeminiProvider` (a Gemini model by a Gemini API
+  key with Google Search), `OpenAiProvider` (an OpenAI model by an API key with the web search of the Responses API).
 - A search that calls a model tells what the call cost: `SearchResult::$usage` (`SearchUsage`: model, tokens, money
   when the provider says). An answer from the cache has none: the call was counted once.
 - `FallbackSearch` tries providers in order; `CachedSearch` keeps answers for a while (10 minutes by default).

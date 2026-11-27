@@ -2,7 +2,8 @@
 
 Поиск в интернете для агентов на AMPHP v3 за одним интерфейсом: запрос и лимит на входе, страницы (заголовок, адрес,
 фрагмент, номер) и, если поставщик его пишет, краткий ответ — на выходе. Поставщики: SearXNG, Brave Search API, Tavily и
-модель OpenRouter с веб-плагином; запасной порядок и кеш. Пакет — часть Меркурия (`opencck/mercurius`), подключается
+модели с веб-поиском: OpenRouter (веб-плагин), Gemini по ключу (Google Search), OpenAI по ключу (веб-поиск
+Responses API); запасной порядок и кеш. Пакет — часть Меркурия (`opencck/mercurius`), подключается
 сабмодулем в `packages/search/` и не зависит от приложения.
 
 ## Назначение и границы
@@ -38,6 +39,9 @@
 | `Provider/BraveProvider` | Brave Search API, ключ в `X-Subscription-Token` |
 | `Provider/TavilyProvider` | Tavily: `POST /search` с ключом на предъявителя; умеет краткий ответ |
 | `Provider/OpenRouterProvider` | Модель OpenRouter с веб-плагином: ответ и страницы из `url_citation`, расход вызова в `SearchUsage` |
+| `Provider/GeminiProvider` | Модель Gemini по ключу Gemini API с инструментом `google_search` (`generateContent`, ключ в `x-goog-api-key`): ответ без мыслей модели, страницы из `groundingMetadata.groundingChunks[].web` — адрес-переадресация Google и имя сайта; в расходе вход вместе с подсказкой инструмента, выход вместе с мыслями |
+| `Provider/OpenAiProvider` | Модель OpenAI по ключу с инструментом `web_search` Responses API (`POST /responses`, `store: false`): ответ из `output_text`, страницы из `url_citation` |
+| `Internal/Ask` | Общая для моделей с поиском просьба, предел ответа (1500 токенов) и таймаут (80 с) |
 | `Internal/Json` | Один JSON-запрос с таймаутом (30 с на передачу и тишину); сбой, не-200 и не-JSON — `SearchException` |
 
 ## Решения

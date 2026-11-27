@@ -8,7 +8,8 @@
 - `SearchProvider` — `search(запрос, лимит)` возвращает `SearchResult`: страницы (заголовок, адрес, фрагмент, номер)
   и, если поставщик его пишет, краткий ответ. `toText()` — текст для модели.
 - Поставщики: `SearxngProvider` (бесплатный, свой сервер), `BraveProvider` (Brave Search API), `TavilyProvider`,
-  `OpenRouterProvider` (модель с веб-плагином OpenRouter).
+  `OpenRouterProvider` (модель с веб-плагином OpenRouter), `GeminiProvider` (модель Gemini по ключу Gemini API с
+  Google Search), `OpenAiProvider` (модель OpenAI по ключу API с веб-поиском Responses API).
 - Поиск, который вызывает модель, сообщает расход вызова: `SearchResult::$usage` (`SearchUsage`: модель, токены, деньги,
   если поставщик их называет). У ответа из кеша расхода нет: вызов уже посчитан один раз.
 - `FallbackSearch` пробует поставщиков по порядку; `CachedSearch` помнит ответы какое-то время (по умолчанию 10 минут).
