@@ -28,7 +28,7 @@ $search = new CachedSearch(new FallbackSearch([
 echo $search->search('дата выхода PHP 8.6', 5)->toText();
 ```
 
-Устройство — по образцу поставщиков поиска
+Как устроено — по образцу поставщиков поиска
 [hermes-agent](https://github.com/NousResearch/hermes-agent) (`agent/web_search_provider.py`, `plugins/web/*`).
 
 ## Проверки
