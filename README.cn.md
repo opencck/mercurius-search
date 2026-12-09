@@ -9,7 +9,7 @@
 
 - `SearchProvider` —— `search(query, limit)` 返回 `SearchResult`：页面（标题、url、摘要、位置），以及在提供方给出时的一段简短回答。`toText()` 将其渲染成适合模型阅读的文本。
 - 提供方：`SearxngProvider`（免费，自托管）、`BraveProvider`（Brave Search API）、`TavilyProvider`、`OpenRouterProvider`（带 OpenRouter 网络插件的模型）、`GeminiProvider`（凭 Gemini API 密钥、带 Google Search 的 Gemini 模型）、`OpenAiProvider`（凭 API 密钥、带 Responses API 网络搜索的 OpenAI 模型）。
-- 调用模型的搜索会告知该次调用的花费：`SearchResult::$usage`（`SearchUsage`：模型、令牌数，提供方给出时还有金额）。来自缓存的回答没有该信息：调用只计一次。
+- 调用模型的搜索会告知该次调用的支出：`SearchResult::$usage`（`SearchUsage`：模型、令牌数，提供方给出时还有金额）。来自缓存的回答没有该信息：调用只计一次。
 - `FallbackSearch` 按顺序尝试各提供方；`CachedSearch` 将回答保留一段时间（默认 10 分钟）。
 - 错误为 `SearchException`，消息中不含密钥。
 

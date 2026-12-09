@@ -3,7 +3,7 @@
 # mercurius-search
 
 Поиск в интернете для агентов на [AMPHP](https://amphp.org) за одним интерфейсом. Часть
-[Меркурия](https://github.com/opencck/mercurius), годится и сам по себе.
+[Меркуриуса (Меркурия)](https://github.com/opencck/mercurius), годится и сам по себе.
 
 - `SearchProvider` — `search(запрос, лимит)` возвращает `SearchResult`: страницы (заголовок, адрес, фрагмент, номер)
   и, если поставщик его пишет, краткий ответ. `toText()` — текст для модели.
